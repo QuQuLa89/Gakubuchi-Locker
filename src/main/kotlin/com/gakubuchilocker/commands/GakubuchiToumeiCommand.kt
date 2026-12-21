@@ -7,16 +7,10 @@ import org.bukkit.command.CommandSender
 import org.bukkit.command.TabCompleter
 import org.bukkit.entity.Player
 
-class GakubuchiToumeiCommand(
-    private val plugin: GakubuchiLockerPlugin,
-) : CommandExecutor,
+class GakubuchiToumeiCommand(private val plugin: GakubuchiLockerPlugin) :
+    CommandExecutor,
     TabCompleter {
-    override fun onCommand(
-        sender: CommandSender,
-        command: Command,
-        label: String,
-        args: Array<out String>,
-    ): Boolean {
+    override fun onCommand(sender: CommandSender, command: Command, label: String, args: Array<out String>): Boolean {
         if (sender !is Player) {
             sender.sendMessage("§cこのコマンドはプレイヤーのみ使用できます。")
             return true

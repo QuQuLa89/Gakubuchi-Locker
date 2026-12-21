@@ -19,9 +19,7 @@ import org.bukkit.inventory.EquipmentSlot
 import org.bukkit.persistence.PersistentDataType
 import java.util.UUID
 
-class FrameEventListener(
-    private val plugin: GakubuchiLockerPlugin,
-) : Listener {
+class FrameEventListener(private val plugin: GakubuchiLockerPlugin) : Listener {
     private fun checkAndLockFromPdc(frame: ItemFrame) {
         if (frame.isDead) return
         if (plugin.db.isLocked(frame.uniqueId)) return
@@ -87,7 +85,9 @@ class FrameEventListener(
         }
 
         // 通常時: ロック済みで、かつオーナー以外なら保護 (OP は例外)
-        if (plugin.db.isLocked(frame.uniqueId) && plugin.db.getOwner(frame.uniqueId) != player.uniqueId && !player.isOp) {
+        if (plugin.db.isLocked(frame.uniqueId) && plugin.db.getOwner(frame.uniqueId) != player.uniqueId &&
+            !player.isOp
+        ) {
             event.isCancelled = true
             player.sendMessage("§c[Gakubuchi] §fこの額縁はロックされており破壊できません。")
         }
@@ -105,7 +105,10 @@ class FrameEventListener(
 
         if (event.hand != EquipmentSlot.HAND) {
             if (mode != null ||
-                (plugin.db.isLocked(frame.uniqueId) && plugin.db.getOwner(frame.uniqueId) != player.uniqueId && !player.isOp)
+                (
+                    plugin.db.isLocked(frame.uniqueId) && plugin.db.getOwner(frame.uniqueId) != player.uniqueId &&
+                        !player.isOp
+                    )
             ) {
                 event.isCancelled = true
             }
@@ -144,7 +147,9 @@ class FrameEventListener(
             }
 
             null -> {
-                if (plugin.db.isLocked(frame.uniqueId) && plugin.db.getOwner(frame.uniqueId) != player.uniqueId && !player.isOp) {
+                if (plugin.db.isLocked(frame.uniqueId) && plugin.db.getOwner(frame.uniqueId) != player.uniqueId &&
+                    !player.isOp
+                ) {
                     event.isCancelled = true
                     player.sendMessage("§c[Gakubuchi] §fこの額縁はロックされています。")
                 }
@@ -165,7 +170,9 @@ class FrameEventListener(
             return
         }
 
-        if (plugin.db.isLocked(frame.uniqueId) && plugin.db.getOwner(frame.uniqueId) != player.uniqueId && !player.isOp) {
+        if (plugin.db.isLocked(frame.uniqueId) && plugin.db.getOwner(frame.uniqueId) != player.uniqueId &&
+            !player.isOp
+        ) {
             event.isCancelled = true
         }
     }

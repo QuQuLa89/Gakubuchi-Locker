@@ -11,9 +11,7 @@ import java.sql.SQLException
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
 
-class DatabaseManager(
-    private val plugin: GakubuchiLockerPlugin,
-) {
+class DatabaseManager(private val plugin: GakubuchiLockerPlugin) {
     private val connection: Connection
 
     // 起動時にSQLiteから全ロックデータをメモリに展開する
@@ -80,10 +78,7 @@ class DatabaseManager(
         }
     }
 
-    fun lockFrame(
-        frame: ItemFrame,
-        ownerUuid: UUID,
-    ) {
+    fun lockFrame(frame: ItemFrame, ownerUuid: UUID) {
         val loc = frame.location
         try {
             connection

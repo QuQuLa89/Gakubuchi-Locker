@@ -18,9 +18,8 @@ import org.bukkit.scheduler.BukkitTask
 import java.util.UUID
 
 // 透明化(シアーズで見た目を消した)額縁を赤いパーティクルで可視化して発見しやすくするコマンド
-class GakubuchiFinderCommand(
-    private val plugin: GakubuchiLockerPlugin,
-) : CommandExecutor,
+class GakubuchiFinderCommand(private val plugin: GakubuchiLockerPlugin) :
+    CommandExecutor,
     TabCompleter,
     Listener {
     private val activeTasks = mutableMapOf<UUID, BukkitTask>()
@@ -33,12 +32,7 @@ class GakubuchiFinderCommand(
         private const val INTERVAL_TICKS = 10L // 再表示間隔 (0.5秒)
     }
 
-    override fun onCommand(
-        sender: CommandSender,
-        command: Command,
-        label: String,
-        args: Array<out String>,
-    ): Boolean {
+    override fun onCommand(sender: CommandSender, command: Command, label: String, args: Array<out String>): Boolean {
         if (sender !is Player) {
             sender.sendMessage("§cこのコマンドはプレイヤーのみ使用できます。")
             return true

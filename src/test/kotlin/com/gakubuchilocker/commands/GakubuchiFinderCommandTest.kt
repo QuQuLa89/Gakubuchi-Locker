@@ -48,26 +48,21 @@ class GakubuchiFinderCommandTest {
             }
         }
 
-        fun player(): Player =
-            mock(Player::class.java).also {
-                `when`(it.uniqueId).thenReturn(UUID.randomUUID())
-                `when`(it.hasPermission("gakubuchilocker.use")).thenReturn(true)
-                `when`(it.isOnline).thenReturn(true)
-                `when`(it.isOp).thenReturn(true)
-                `when`(it.getNearbyEntities(32.0, 32.0, 32.0)).thenReturn(frames)
-            }
+        fun player(): Player = mock(Player::class.java).also {
+            `when`(it.uniqueId).thenReturn(UUID.randomUUID())
+            `when`(it.hasPermission("gakubuchilocker.use")).thenReturn(true)
+            `when`(it.isOnline).thenReturn(true)
+            `when`(it.isOp).thenReturn(true)
+            `when`(it.getNearbyEntities(32.0, 32.0, 32.0)).thenReturn(frames)
+        }
 
-        private fun frame(): ItemFrame =
-            mock(ItemFrame::class.java).also {
-                `when`(it.uniqueId).thenReturn(UUID.randomUUID())
-                `when`(it.isValid).thenReturn(true)
-                `when`(it.location).thenReturn(Location(mock(World::class.java), 0.0, 64.0, 0.0))
-            }
+        private fun frame(): ItemFrame = mock(ItemFrame::class.java).also {
+            `when`(it.uniqueId).thenReturn(UUID.randomUUID())
+            `when`(it.isValid).thenReturn(true)
+            `when`(it.location).thenReturn(Location(mock(World::class.java), 0.0, 64.0, 0.0))
+        }
 
-        fun execute(
-            player: Player,
-            label: String = "gakubuchifinder",
-        ) {
+        fun execute(player: Player, label: String = "gakubuchifinder") {
             handler.onCommand(player, command, label, emptyArray())
         }
 
