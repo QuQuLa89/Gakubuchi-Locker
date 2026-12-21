@@ -19,10 +19,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 class FrameEventListenerTest {
-    private class Fixture(
-        val owner: Boolean = false,
-        val op: Boolean = false,
-    ) {
+    private class Fixture(val owner: Boolean = false, val op: Boolean = false) {
         val plugin = mock(GakubuchiLockerPlugin::class.java)
         val db = mock(DatabaseManager::class.java)
         val player = mock(Player::class.java)

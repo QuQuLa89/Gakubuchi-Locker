@@ -1,6 +1,7 @@
 plugins {
     kotlin("jvm") version "2.4.21"
     id("io.github.goooler.shadow") version "8.1.8"
+    id("org.jlleitschuh.gradle.ktlint") version "15.0.1"
 }
 
 group = "com.gakubuchilocker"
@@ -27,6 +28,11 @@ java {
 
 kotlin {
     jvmToolchain(21)
+}
+
+ktlint {
+    version.set("1.8.0")
+    verbose.set(true)
 }
 
 tasks {
