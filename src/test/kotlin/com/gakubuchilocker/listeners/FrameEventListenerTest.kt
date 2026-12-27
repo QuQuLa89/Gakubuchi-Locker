@@ -2,12 +2,21 @@ package com.gakubuchilocker.listeners
 
 import com.gakubuchilocker.GakubuchiLockerPlugin
 import com.gakubuchilocker.database.DatabaseManager
+import org.bukkit.block.Block
+import org.bukkit.block.BlockState
+import org.bukkit.damage.DamageSource
 import org.bukkit.entity.ItemFrame
 import org.bukkit.entity.Player
+import org.bukkit.entity.Projectile
+import org.bukkit.event.entity.EntityDamageByBlockEvent
+import org.bukkit.event.entity.EntityDamageByEntityEvent
+import org.bukkit.event.entity.EntityDamageEvent
 import org.bukkit.event.player.PlayerInteractAtEntityEvent
 import org.bukkit.event.player.PlayerInteractEntityEvent
 import org.bukkit.inventory.EquipmentSlot
+import org.bukkit.persistence.PersistentDataContainer
 import org.bukkit.util.Vector
+import org.mockito.ArgumentMatchers.anyString
 import org.mockito.Mockito.clearInvocations
 import org.mockito.Mockito.mock
 import org.mockito.Mockito.never
@@ -16,6 +25,7 @@ import org.mockito.Mockito.`when`
 import java.util.UUID
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 class FrameEventListenerTest {
@@ -78,5 +88,102 @@ class FrameEventListenerTest {
                 verify(f.db, never()).unlockFrame(f.frame)
             }
         }
+    }
+
+    @Test
+    fun `block explosion damage on locked frame is cancelled`() {
+        val f = Fixture()
+        val block = mock(Block::class.java)
+        val blockState = mock(BlockState::class.java)
+        val damageSource = mock(DamageSource::class.java)
+        val event =
+            EntityDamageByBlockEvent(
+                block,
+                blockState,
+                f.frame,
+                EntityDamageEvent.DamageCause.BLOCK_EXPLOSION,
+                damageSource,
+                10.0,
+            )
+        f.listener.onEntityDamage(event)
+        assertTrue(event.isCancelled)
+    }
+
+    @Test
+    @Suppress("DEPRECATION")
+    fun `environmental and non-player entity damage on locked frame is cancelled`() {
+        val f = Fixture()
+        val damageSource = mock(DamageSource::class.java)
+        val fireEvent =
+            EntityDamageEvent(
+                f.frame,
+                EntityDamageEvent.DamageCause.FIRE,
+                damageSource,
+                1.0,
+            )
+        f.listener.onEntityDamage(fireEvent)
+        assertTrue(fireEvent.isCancelled)
+
+        val projectile = mock(Projectile::class.java)
+        val projectileEvent =
+            EntityDamageByEntityEvent(
+                projectile,
+                f.frame,
+                EntityDamageEvent.DamageCause.PROJECTILE,
+                damageSource,
+                2.0,
+            )
+        f.listener.onEntityDamage(projectileEvent)
+        assertTrue(projectileEvent.isCancelled)
+    }
+
+    @Test
+    @Suppress("DEPRECATION")
+    fun `entity damage on locked frame permits only owners and operators`() {
+        val damageSource = mock(DamageSource::class.java)
+        for (owner in listOf(false, true)) {
+            for (op in listOf(false, true)) {
+                val f = Fixture(owner, op)
+                val event =
+                    EntityDamageByEntityEvent(
+                        f.player,
+                        f.frame,
+                        EntityDamageEvent.DamageCause.ENTITY_ATTACK,
+                        damageSource,
+                        1.0,
+                    )
+                f.listener.onEntityDamage(event)
+                val expectedCancelled = !owner && !op
+                assertEquals(expectedCancelled, event.isCancelled)
+                if (expectedCancelled) {
+                    verify(f.player).sendMessage(anyString())
+                } else {
+                    verify(f.player, never()).sendMessage(anyString())
+                }
+            }
+        }
+    }
+
+    @Test
+    fun `block explosion damage on unlocked frame is not cancelled`() {
+        val f = Fixture()
+        val pdc = mock(PersistentDataContainer::class.java)
+        `when`(f.db.isLocked(f.frame.uniqueId)).thenReturn(false)
+        `when`(f.frame.persistentDataContainer).thenReturn(pdc)
+
+        val block = mock(Block::class.java)
+        val blockState = mock(BlockState::class.java)
+        val damageSource = mock(DamageSource::class.java)
+        val event =
+            EntityDamageByBlockEvent(
+                block,
+                blockState,
+                f.frame,
+                EntityDamageEvent.DamageCause.BLOCK_EXPLOSION,
+                damageSource,
+                10.0,
+            )
+        f.listener.onEntityDamage(event)
+        assertFalse(event.isCancelled)
     }
 }
