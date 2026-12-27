@@ -8,6 +8,7 @@ import org.bukkit.event.EventHandler
 import org.bukkit.event.EventPriority
 import org.bukkit.event.Listener
 import org.bukkit.event.entity.EntityDamageByEntityEvent
+import org.bukkit.event.entity.EntityDamageEvent
 import org.bukkit.event.entity.EntitySpawnEvent
 import org.bukkit.event.hanging.HangingBreakByEntityEvent
 import org.bukkit.event.hanging.HangingBreakEvent
@@ -67,27 +68,24 @@ class FrameEventListener(private val plugin: GakubuchiLockerPlugin) : Listener {
     }
 
     // =====================================================
-    // 左クリック: ロック済み保護
+    // 左クリック・爆発等のダメージ: ロック済み保護
     // =====================================================
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = false)
-    fun onEntityDamage(event: EntityDamageByEntityEvent) {
+    fun onEntityDamage(event: EntityDamageEvent) {
         val frame = event.entity as? ItemFrame ?: return
         checkAndLockFromPdc(frame)
+        if (!plugin.db.isLocked(frame.uniqueId)) return
 
-        // 雪玉・矢などの投擲物によるダメージは、撃った相手がオーナーやOPであっても
-        // ロック済み額縁を破壊・中身排出させないよう常にキャンセルする
-        val player = event.damager as? Player
+        // ブロック爆発（リスポーンアンカー/ベッド等）・炎・溶岩・Mob・投擲物など、
+        // プレイヤーによる直接ダメージ以外は無条件でキャンセルする
+        val player = (event as? EntityDamageByEntityEvent)?.damager as? Player
         if (player == null) {
-            if (plugin.db.isLocked(frame.uniqueId)) {
-                event.isCancelled = true
-            }
+            event.isCancelled = true
             return
         }
 
         // 通常時: ロック済みで、かつオーナー以外なら保護 (OP は例外)
-        if (plugin.db.isLocked(frame.uniqueId) && plugin.db.getOwner(frame.uniqueId) != player.uniqueId &&
-            !player.isOp
-        ) {
+        if (plugin.db.getOwner(frame.uniqueId) != player.uniqueId && !player.isOp) {
             event.isCancelled = true
             player.sendMessage("§c[Gakubuchi] §fこの額縁はロックされており破壊できません。")
         }
