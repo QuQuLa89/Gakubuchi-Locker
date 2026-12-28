@@ -51,7 +51,9 @@ class GakubuchiLockerPlugin : JavaPlugin() {
     }
 
     override fun onDisable() {
-        db.close()
+        if (::db.isInitialized) {
+            db.close()
+        }
         logger.info("Gakubuchi-Locker が無効になりました。")
     }
 }

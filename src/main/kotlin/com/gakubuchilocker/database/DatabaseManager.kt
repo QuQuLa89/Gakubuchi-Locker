@@ -32,6 +32,7 @@ class DatabaseManager(private val plugin: GakubuchiLockerPlugin) {
     private fun enableWalMode() {
         try {
             connection.createStatement().use { stmt ->
+                stmt.execute("PRAGMA busy_timeout=5000;")
                 stmt.execute("PRAGMA journal_mode=WAL;")
                 stmt.execute("PRAGMA synchronous=NORMAL;")
             }
@@ -66,11 +67,21 @@ class DatabaseManager(private val plugin: GakubuchiLockerPlugin) {
     private fun loadCache() {
         try {
             connection.createStatement().use { stmt ->
-                val rs = stmt.executeQuery("SELECT entity_uuid, owner_uuid FROM locked_frames")
-                while (rs.next()) {
-                    val entityUuid = UUID.fromString(rs.getString("entity_uuid"))
-                    val ownerUuid = UUID.fromString(rs.getString("owner_uuid"))
-                    cache[entityUuid] = ownerUuid
+                stmt.executeQuery("SELECT entity_uuid, owner_uuid FROM locked_frames").use { rs ->
+                    while (rs.next()) {
+                        val rawEntityUuid = rs.getString("entity_uuid")
+                        val rawOwnerUuid = rs.getString("owner_uuid")
+                        val entityUuid = runCatching { UUID.fromString(rawEntityUuid) }.getOrNull()
+                        val ownerUuid = runCatching { UUID.fromString(rawOwnerUuid) }.getOrNull()
+                        if (entityUuid == null || ownerUuid == null) {
+                            plugin.logger.warning(
+                                "Skipping invalid UUID row in locked_frames: " +
+                                    "entity_uuid=$rawEntityUuid, owner_uuid=$rawOwnerUuid",
+                            )
+                            continue
+                        }
+                        cache[entityUuid] = ownerUuid
+                    }
                 }
             }
         } catch (e: SQLException) {
@@ -78,7 +89,7 @@ class DatabaseManager(private val plugin: GakubuchiLockerPlugin) {
         }
     }
 
-    fun lockFrame(frame: ItemFrame, ownerUuid: UUID) {
+    fun lockFrame(frame: ItemFrame, ownerUuid: UUID): Boolean {
         val loc = frame.location
         try {
             connection
@@ -95,30 +106,39 @@ class DatabaseManager(private val plugin: GakubuchiLockerPlugin) {
                 }
         } catch (e: SQLException) {
             plugin.logger.severe("Failed to lock frame ${frame.uniqueId} in SQLite: ${e.message}")
+            return false
         }
         cache[frame.uniqueId] = ownerUuid
         frame.persistentDataContainer.set(plugin.ownerKey, PersistentDataType.STRING, ownerUuid.toString())
+        return true
     }
 
-    fun unlockFrame(frame: ItemFrame) {
+    fun unlockFrame(frame: ItemFrame): Boolean {
+        if (!deleteLockedFrame(frame.uniqueId)) return false
+        cache.remove(frame.uniqueId)
         frame.persistentDataContainer.remove(plugin.ownerKey)
-        unlockFrame(frame.uniqueId)
+        return true
     }
 
-    fun unlockFrame(entityUuid: UUID) {
-        (Bukkit.getEntity(entityUuid) as? ItemFrame)?.persistentDataContainer?.remove(plugin.ownerKey)
-        try {
-            connection
-                .prepareStatement(
-                    "DELETE FROM locked_frames WHERE entity_uuid = ?",
-                ).use { stmt ->
-                    stmt.setString(1, entityUuid.toString())
-                    stmt.executeUpdate()
-                }
-        } catch (e: SQLException) {
-            plugin.logger.severe("Failed to unlock frame $entityUuid in SQLite: ${e.message}")
-        }
+    fun unlockFrame(entityUuid: UUID): Boolean {
+        if (!deleteLockedFrame(entityUuid)) return false
         cache.remove(entityUuid)
+        (Bukkit.getEntity(entityUuid) as? ItemFrame)?.persistentDataContainer?.remove(plugin.ownerKey)
+        return true
+    }
+
+    private fun deleteLockedFrame(entityUuid: UUID): Boolean = try {
+        connection
+            .prepareStatement(
+                "DELETE FROM locked_frames WHERE entity_uuid = ?",
+            ).use { stmt ->
+                stmt.setString(1, entityUuid.toString())
+                stmt.executeUpdate()
+            }
+        true
+    } catch (e: SQLException) {
+        plugin.logger.severe("Failed to unlock frame $entityUuid in SQLite: ${e.message}")
+        false
     }
 
     // キャッシュから O(1) で判定 — DB問い合わせ不要

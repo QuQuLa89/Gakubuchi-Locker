@@ -58,8 +58,11 @@ class FrameEventListener(private val plugin: GakubuchiLockerPlugin) : Listener {
         val frame = event.entity as? ItemFrame ?: return
         val player = event.player ?: return
 
-        plugin.db.lockFrame(frame, player.uniqueId)
-        player.sendMessage("§a[Gakubuchi] §f額縁を自動でロックしました。")
+        if (plugin.db.lockFrame(frame, player.uniqueId)) {
+            player.sendMessage("§a[Gakubuchi] §f額縁を自動でロックしました。")
+        } else {
+            player.sendMessage("§c[Gakubuchi] §f額縁の自動ロックに失敗しました。")
+        }
 
         if (plugin.toumeiPlayers.contains(player.uniqueId)) {
             frame.isVisible = false
@@ -122,8 +125,11 @@ class FrameEventListener(private val plugin: GakubuchiLockerPlugin) : Listener {
                     return
                 }
 
-                plugin.db.lockFrame(frame, player.uniqueId)
-                player.sendMessage("§a[Gakubuchi] §f額縁をロックしました！ §7(/gakubuchilock off で終了)")
+                if (plugin.db.lockFrame(frame, player.uniqueId)) {
+                    player.sendMessage("§a[Gakubuchi] §f額縁をロックしました！ §7(/gakubuchilock off で終了)")
+                } else {
+                    player.sendMessage("§c[Gakubuchi] §f額縁のロックに失敗しました。")
+                }
             }
 
             GakubuchiLockerPlugin.PendingMode.UNLOCK -> {
@@ -140,8 +146,11 @@ class FrameEventListener(private val plugin: GakubuchiLockerPlugin) : Listener {
                     return
                 }
 
-                plugin.db.unlockFrame(frame)
-                player.sendMessage("§a[Gakubuchi] §f額縁のロックを解除しました！ §7(/gakubuchiunlock off で終了)")
+                if (plugin.db.unlockFrame(frame)) {
+                    player.sendMessage("§a[Gakubuchi] §f額縁のロックを解除しました！ §7(/gakubuchiunlock off で終了)")
+                } else {
+                    player.sendMessage("§c[Gakubuchi] §f額縁のロック解除に失敗しました。")
+                }
             }
 
             null -> {
