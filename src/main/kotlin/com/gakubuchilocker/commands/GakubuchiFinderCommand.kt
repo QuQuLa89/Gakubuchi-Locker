@@ -43,7 +43,13 @@ class GakubuchiFinderCommand(private val plugin: GakubuchiLockerPlugin) :
             return true
         }
 
-        val radius = args.getOrNull(0)?.toDoubleOrNull()?.coerceIn(1.0, MAX_RADIUS) ?: DEFAULT_RADIUS
+        val radius =
+            args
+                .getOrNull(0)
+                ?.toDoubleOrNull()
+                ?.takeIf { it.isFinite() }
+                ?.coerceIn(1.0, MAX_RADIUS)
+                ?: DEFAULT_RADIUS
         val playerId = sender.uniqueId
         activeTasks.remove(playerId)?.cancel()
 

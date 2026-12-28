@@ -62,8 +62,8 @@ class GakubuchiFinderCommandTest {
             `when`(it.location).thenReturn(Location(mock(World::class.java), 0.0, 64.0, 0.0))
         }
 
-        fun execute(player: Player, label: String = "gakubuchifinder") {
-            handler.onCommand(player, command, label, emptyArray())
+        fun execute(player: Player, label: String = "gakubuchifinder", args: Array<String> = emptyArray()) {
+            handler.onCommand(player, command, label, args)
         }
 
         @Suppress("DEPRECATION")
@@ -169,6 +169,53 @@ class GakubuchiFinderCommandTest {
             f.quit(first)
             f.quit(second)
             for (task in f.tasks) verify(task, times(1)).cancel()
+        }
+    }
+
+    @Test
+    fun `non finite radius arguments fall back to default radius`() {
+        mockStatic(Bukkit::class.java).use { bukkit ->
+            val f = Fixture()
+            bukkit.`when`<BukkitScheduler> { Bukkit.getScheduler() }.thenReturn(f.scheduler)
+            val player = f.player()
+            `when`(player.getNearbyEntities(32.0, 32.0, 32.0)).thenReturn(emptyList())
+
+            for (rawRadius in listOf("NaN", "Infinity", "-Infinity")) {
+                f.execute(player, args = arrayOf(rawRadius))
+            }
+
+            verify(player, times(3)).getNearbyEntities(32.0, 32.0, 32.0)
+            verify(player, never()).getNearbyEntities(Double.NaN, Double.NaN, Double.NaN)
+            verify(player, never()).getNearbyEntities(
+                Double.POSITIVE_INFINITY,
+                Double.POSITIVE_INFINITY,
+                Double.POSITIVE_INFINITY,
+            )
+            verify(player, never()).getNearbyEntities(
+                Double.NEGATIVE_INFINITY,
+                Double.NEGATIVE_INFINITY,
+                Double.NEGATIVE_INFINITY,
+            )
+        }
+    }
+
+    @Test
+    fun `finite radius arguments are clamped between one and max radius`() {
+        mockStatic(Bukkit::class.java).use { bukkit ->
+            val f = Fixture()
+            bukkit.`when`<BukkitScheduler> { Bukkit.getScheduler() }.thenReturn(f.scheduler)
+            val player = f.player()
+            `when`(player.getNearbyEntities(1.0, 1.0, 1.0)).thenReturn(emptyList())
+            `when`(player.getNearbyEntities(16.0, 16.0, 16.0)).thenReturn(emptyList())
+            `when`(player.getNearbyEntities(100.0, 100.0, 100.0)).thenReturn(emptyList())
+
+            f.execute(player, args = arrayOf("-5"))
+            f.execute(player, args = arrayOf("16"))
+            f.execute(player, args = arrayOf("500"))
+
+            verify(player).getNearbyEntities(1.0, 1.0, 1.0)
+            verify(player).getNearbyEntities(16.0, 16.0, 16.0)
+            verify(player).getNearbyEntities(100.0, 100.0, 100.0)
         }
     }
 }
