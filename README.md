@@ -197,4 +197,4 @@ CREATE TABLE IF NOT EXISTS locked_frames (
 
 ## ライセンス
 
-MIT License
+[MIT License](LICENSE)
