@@ -186,4 +186,31 @@ class FrameEventListenerTest {
         f.listener.onEntityDamage(event)
         assertFalse(event.isCancelled)
     }
+
+    @Test
+    fun `lock and unlock failure sends error message instead of success message`() {
+        val lockFixture = Fixture(owner = true)
+        val pdc = mock(PersistentDataContainer::class.java)
+        `when`(lockFixture.frame.persistentDataContainer).thenReturn(pdc)
+        `when`(lockFixture.db.isLocked(lockFixture.frame.uniqueId)).thenReturn(false)
+        `when`(lockFixture.db.lockFrame(lockFixture.frame, lockFixture.playerId)).thenReturn(false)
+        lockFixture.modes[lockFixture.playerId] = GakubuchiLockerPlugin.PendingMode.LOCK
+
+        val lockEvent = PlayerInteractEntityEvent(lockFixture.player, lockFixture.frame, EquipmentSlot.HAND)
+        lockFixture.listener.onPlayerInteractEntity(lockEvent)
+        verify(lockFixture.player).sendMessage("§c[Gakubuchi] §f額縁のロックに失敗しました。")
+        verify(lockFixture.player, never()).sendMessage("§a[Gakubuchi] §f額縁をロックしました！ §7(/gakubuchilock off で終了)")
+
+        val unlockFixture = Fixture(owner = true)
+        `when`(unlockFixture.db.unlockFrame(unlockFixture.frame)).thenReturn(false)
+        unlockFixture.modes[unlockFixture.playerId] = GakubuchiLockerPlugin.PendingMode.UNLOCK
+
+        val unlockEvent = PlayerInteractEntityEvent(unlockFixture.player, unlockFixture.frame, EquipmentSlot.HAND)
+        unlockFixture.listener.onPlayerInteractEntity(unlockEvent)
+        verify(unlockFixture.player).sendMessage("§c[Gakubuchi] §f額縁のロック解除に失敗しました。")
+        verify(
+            unlockFixture.player,
+            never(),
+        ).sendMessage("§a[Gakubuchi] §f額縁のロックを解除しました！ §7(/gakubuchiunlock off で終了)")
+    }
 }
