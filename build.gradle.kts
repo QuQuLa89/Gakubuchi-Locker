@@ -1,5 +1,5 @@
 plugins {
-    kotlin("jvm") version "2.4.21"
+    kotlin("jvm") version "2.5.0"
     id("io.github.goooler.shadow") version "8.1.8"
     id("org.jlleitschuh.gradle.ktlint") version "15.0.1"
 }
@@ -15,7 +15,7 @@ repositories {
 dependencies {
     compileOnly("io.papermc.paper:paper-api:1.21.1-R0.1-SNAPSHOT")
     implementation(kotlin("stdlib"))
-    implementation("org.xerial:sqlite-jdbc:3.54.1.0")
+    implementation("org.xerial:sqlite-jdbc:3.55.0.0")
     testImplementation(kotlin("test-junit5"))
     testImplementation("org.mockito:mockito-core:5.25.0")
     testImplementation("io.papermc.paper:paper-api:1.21.1-R0.1-SNAPSHOT")
